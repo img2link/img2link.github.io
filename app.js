@@ -23,9 +23,13 @@ try{const d=new FormData();d.append("image",f);d.append("name",Math.random().toS
 const j=await(await fetch(`https://api.imgbb.com/1/upload?expiration=${DAYS3}&key=${IMGBB_KEY}`,{method:"POST",body:d})).json();
 if(!j.success)throw 0;const x={id:j.data.id,url:new URL((file?"v.html":"v")+"?i="+new URL(j.data.url).pathname.slice(1),location.href).href,img:j.data.url,del:j.data.delete_url,name:f.name,exp:Date.now()+DAYS3*1000};
 store([x,...hist()]);s.textContent=t.done;res.append(linkRow(x.url))}catch{s.textContent=t.fail}}
+const PASTE={ar:["لصق من الحافظة","مفيش صورة في الحافظة، أو المتصفح منع القراءة. جرب Ctrl+V"],en:["Paste from clipboard","No image in clipboard, or access was blocked. Try Ctrl+V"],fr:["Coller depuis le presse-papiers","Aucune image, ou accès refusé. Essayez Ctrl+V"]};
+if(!PASTE[lang])lang="ar";
+async function pasteClip(){try{for(const item of await navigator.clipboard.read()){const type=item.types.find(x=>x.startsWith("image/"));if(type)return upload(new File([await item.getType(type)],"pasted."+type.split("/")[1],{type}))}}catch{}$("#status").textContent=PASTE[lang][1]}
+document.addEventListener("paste",e=>{const f=[...e.clipboardData.files].find(x=>x.type.startsWith("image/"));if(f&&page==="home"){e.preventDefault();upload(f)}});
 function render(){const m=$("main");m.replaceChildren();
-if(page==="home"){m.innerHTML=`<h1>${t.title}</h1><label id="drop">${t.drop}<input type="file" accept="image/*" hidden></label><p id="status" role="status"></p><div id="result"></div>`;
-const d=$("#drop");d.tabIndex=0;d.onkeydown=e=>{if(e.key==="Enter")d.click()};$("#drop input").onchange=e=>{upload(e.target.files[0]);e.target.value=""};
+if(page==="home"){m.innerHTML=`<img class="logo" src="icon.png" alt="img2link"><h1>${t.title}</h1><label id="drop">${t.drop}<input type="file" accept="image/*" hidden></label><p><button id="paste">📋 ${PASTE[lang][0]}</button></p><p id="status" role="status"></p><div id="result"></div>`;
+const d=$("#drop");$("#paste").onclick=pasteClip;d.tabIndex=0;d.onkeydown=e=>{if(e.key==="Enter")d.click()};$("#drop input").onchange=e=>{upload(e.target.files[0]);e.target.value=""};
 d.ondragover=e=>{e.preventDefault();d.classList.add("over")};d.ondragleave=()=>d.classList.remove("over");d.ondrop=e=>{e.preventDefault();d.classList.remove("over");upload(e.dataTransfer.files[0])}}
 else if(page==="history"){const a=hist();store(a);const top=el("div",0,"row");
 top.append(el("button",t.all,"bad",()=>{if(confirm(t.call)){store([]);render()}}),el("small",t.note));m.append(el("h1",t.history),top);
@@ -39,7 +43,7 @@ const i=el("img"),x={img:"https://i.ibb.co/"+id,name:id.split("/")[1]};i.src=x.i
 m.append(i,el("p"),el("button",t.save,"primary",()=>save(x)))}
 else if(page==="tutorial"){const o=el("ol");t.steps.forEach(s=>o.append(el("li",s)));m.append(el("h1",t.tutorial),o)}
 else m.append(el("h1",t[page]),el("p",page==="about"?t.abt:t.prv))}
-document.documentElement.lang=lang;document.documentElement.dir=lang==="ar"?"rtl":"ltr";document.title="img2link"+(t[page]?" - "+t[page]:"");
+document.documentElement.lang=lang;document.documentElement.dir=lang==="ar"?"rtl":"ltr";if(page!=="home")document.title="img2link"+(t[page]?" - "+t[page]:"");
 pages.forEach(p=>{const a=el("a",t[p],p===page?"on":"");a.href=file?p+".html":p;$("nav").append(a)});
 $("#burger").onclick=()=>$("nav").classList.toggle("open");
 $("#lang").value=lang;$("#lang").onchange=e=>{set("lang",e.target.value);location.reload()};
